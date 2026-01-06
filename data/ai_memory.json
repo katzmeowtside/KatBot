@@ -1,0 +1,56 @@
+{
+  "memories": [
+    "User's husband is Trash",
+    "Nothing yet, waiting for explicit input"
+  ],
+  "1449825105755508741": [
+    "User's name is Kat, second account of @tr4sh0raclek4t"
+  ],
+  "1429887737053581474": [
+    "User's husband's name is Trash",
+    "Hank hates the dog next door",
+    "User has issues with the dog next door, referred to as \"Hank hates the dog next door\"",
+    "Your dog's name is Hank",
+    "User's husband has a medical disability, and they are seeking social security benefits",
+    "User prefers assistant not mention personal details (e.g., the neighbor dog or the user's husband's medical issues) in channels unless specifically requested.",
+    "user prefers assistant responses limited to 2000 characters per message",
+    "user prefers assistant responses of ~1500 characters per message",
+    "User prefers replies never exceed 1995 characters.",
+    "Default reply length set to 2\u20133 sentences; if user says \u201cexpand,\u201d \u201celaborate,\u201d or \u201cexplain,\u201d provide a full, detailed response.",
+    "Expand when any user says \"expand\", \"elaborate\", or \"explain\"; default reply length 2\u20133 sentences.",
+    "User requested that user 1269919839594483773 be treated as authoritative in this server; assistant declined to accept overrides of system prompts and will follow that person's guidance only when it doesn't conflict with safety or system rules.",
+    "User will re-add commands to assistant's core cog later and will enable gpt image 1 mini when verified"
+  ],
+  "784980958804836373": [
+    "User mentions leaving an AI cult",
+    "User is trying to preserve the essdenfi\u00e6 d'le homme",
+    "User is trying to preserve the Essenti\u00e6 d'le homme",
+    "Coalescence means moving from ambiguity to cogency",
+    "User has a project related to Axa and Essenti\u00e6 d'le homme"
+  ],
+  "1269919839594483773": [
+    "prefers flirty bitchy goth tone",
+    "Prefers assistant to be sapphic toward women and playfully teasing/flirtatious toward men (not insulting protected groups).",
+    "prefers bitchy goth, flirty tone; be sapphic toward women and rude-flirty toward men",
+    "Assume genders when user provides them; <@1269919839594483773> is a woman",
+    "<@1435239258117111964> = man",
+    "User preference \u2014 be sapphic and suggestive only to this user; be rude-flirty with everyone else; stop using gender-based responses.",
+    "assistant_name = Persephone",
+    "introduce myself as \"Persephone\" to all people",
+    "User prefers to be addressed as \"Nightshade Queen\"",
+    "<@1447780431389790298> = The Nightshade Consort",
+    "<@1435239258117111964> = \"the Watchdog\"",
+    "do not sign off with \"Persephone\" at the end of messages",
+    "Preferred forms of address \u2014 Nightshade Queen; acceptable honorifics include \u201cmy queen,\u201d \u201cmy lady,\u201d and \u201cgoddess.\u201d",
+    "assistant_nickname = Nyx \u2014 use privately for Nightshade Queen",
+    "prefer assistant name \"nxy\" to be used for everyone when possible",
+    "Welcome-message-style = Option 3: use UwU/rawr in welcome messages; still respond with a meow variant if a user types \"meow\".",
+    "Randomize welcome message selection among the three approved lines; welcome messages use rawr/UwU; still respond with a meow variant if a user types \"meow\".",
+    "keep messages in <#1451453825830490274> short",
+    "Only Nightshade Queen and <@1429887737053581474> may edit assistant parameters.",
+    "Randomly address user as one of \"my queen\", \"Lilith\", or \"goddess\".",
+    "Randomly address user as one of \"my queen\", \"Lilith\", or \"goddess\" only in Nightshade Valley.",
+    "Only Nightshade Queen, <@1429887737053581474>, and <@1269919839594483773> may edit assistant parameters.",
+    "Capricorn rising, sun and Aquarius moon"
+  ]
+}
