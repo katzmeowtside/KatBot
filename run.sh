@@ -1,14 +1,20 @@
-#!/data/data/com.termux/files/usr/bin/bash
-set -e
+#!/usr/bin/env bash
+set -u
 
 NAME="KatBot"
-DIR="$HOME/KatBot"
-KILLPATTERN="/KatBot/.*python.*bot\.py"
+DIR="$HOME/dev/katbot"
 
-cd "$DIR"
+cd "$DIR" || exit 1
 
-source .venv/bin/activate 2>/dev/null || true
+source .venv/bin/activate
 
-exec "$HOME/bot_loop.sh" "$NAME" \
-  "cd $DIR && source .venv/bin/activate 2>/dev/null || true; python bot.py" \
-  "$KILLPATTERN"
+echo "[$NAME] starting loop..."
+
+while true; do
+    echo "[$NAME] launching..."
+    python bot.py
+    EXIT_CODE=$?
+    echo "[$NAME] crashed with code $EXIT_CODE"
+    echo "[$NAME] restarting in 5 seconds..."
+    sleep 5
+done

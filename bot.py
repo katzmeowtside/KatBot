@@ -1,169 +1,118 @@
 import os
-import asyncio
-import discord
-import time
-from discord.ext import commands, tasks
-from datetime import datetime, timedelta, timezone
-from dotenv import load_dotenv
 import sys
+import asyncio
+import signal
+from pathlib import Path
 
-LOCK_FILE = "bot.lock"
-
-if os.path.exists(LOCK_FILE):
-    with open(LOCK_FILE, "r") as f:
-        try:
-            old_pid = int(f.read())
-            os.kill(old_pid, 0)
-            print(f"Another instance is already watching. PID: {old_pid}. Aborting.")
-            sys.exit(1)
-        except (OSError, ValueError):
-            os.remove(LOCK_FILE)
-
-with open(LOCK_FILE, "w") as f:
-    f.write(str(os.getpid()))
+import discord
+from discord.ext import commands
+from dotenv import load_dotenv
 
 load_dotenv()
 
-# --- 1. UPDATED: Check for OpenAI Key instead of Groq ---
-print("OPENAI KEY LOADED:", bool(os.getenv("OPENAI_API_KEY")))
+# -------------------- CONFIG --------------------
 
-# --- CONFIGURATION ---
-WELCOME_CHANNEL_ID = 1454217169729487012
-GUILD_ID_TO_MONITOR = 1454204272366325925
-
-# --- SETUP ---
 INTENTS = discord.Intents.default()
 INTENTS.message_content = True
 INTENTS.members = True
 
-bot = commands.Bot(
-    command_prefix=commands.when_mentioned_or("!k"),
-    intents=INTENTS
-)
+LOCK_FILE = Path("katbot.lock")
 
-spam_tracker = {}
+# Accept either env var because env vars love to lie
+DISCORD_TOKEN = os.getenv("DISCORD_BOT_TOKEN") or os.getenv("DISCORD_TOKEN")
 
-# --- LOOPS (THE BOUNCER) ---
-@tasks.loop(minutes=420)
-async def kick_lurkers():
-    guild = bot.get_guild(GUILD_ID_TO_MONITOR)
+if not DISCORD_TOKEN:
+    raise RuntimeError("Discord token not found. Set DISCORD_BOT_TOKEN or DISCORD_TOKEN.")
 
-    if not guild:
-        print(f"⚠️ Could not find server with ID {GUILD_ID_TO_MONITOR}. Check your ID.")
-        return
+# -------------------- BOT CLASS --------------------
 
-    # The cutoff time is 24 hours ago
-    threshold = datetime.now(timezone.utc) - timedelta(hours=24)
 
-    for member in guild.members:
-        if member.bot:
-            continue
+class KatBot(commands.Bot):
+    def __init__(self):
+        super().__init__(
+            command_prefix="!",
+            intents=INTENTS,
+            help_command=None,
+        )
 
-        # SAFETY CHECK 1: Ignore Administrators
-        if member.guild_permissions.administrator:
-            continue
+    async def setup_hook(self):
+        """
+        Centralized cog loading.
 
-        # SAFETY CHECK 2: Ignore anyone who has ANY role.
-        # len(member.roles) > 1 means they have roles other than @everyone
-        if len(member.roles) > 1:
-            continue
+        NOTE:
+        - An extension string is "folder.folder.filename" (without .py)
+        - Every folder in that path must have __init__.py
+        - The target module must have: async def setup(bot): ...
+        """
 
-        # If we are here, the user has NO roles and is not an admin.
-        # Check if they joined more than 24 hours ago
-        if member.joined_at and member.joined_at < threshold:
+        # Core stuff you should have right now
+        required_cogs = [
+            "cogs.core",
+            "cogs.ai.ai_brain",
+            "cogs.misc.witchcraft",
+            "cogs.art.art",
+            "cogs.mod.moderation
+            "cogs.owner.owner"
+        ]
+
+        for cog in required_cogs:
             try:
-                await member.kick(reason="Lurked for 24h without verification.")
-                print(f"🥾 Kicked {member.name} (No roles, >24h tenure).")
-            except discord.Forbidden:
-                print(f"❌ Tried to kick {member.name} but missed (Permission Error).")
+                await self.load_extension(cog)
+                print(f"[OK] Loaded {cog}")
+            except Exception as e:
+                # Required means: if this fails, your bot is basically useless
+                print(f"[FAIL] REQUIRED cog could not load: {cog} -> {type(e).__name__}: {e}")
 
-# --- EVENTS ---
-@bot.event
-async def on_ready():
-    print(f"Logged in as {bot.user}")
-    # Start the bouncer loop if it isn't running
-    if not kick_lurkers.is_running():
-        kick_lurkers.start()
-        print("Kick Lurkers task started.")
+        for cog in optional_cogs:
+            try:
+                await self.load_extension(cog)
+                print(f"[OK] Loaded {cog}")
+            except Exception as e:
+                # Optional means: we don't die over it
+                print(f"[WARN] Optional cog not loaded: {cog} -> {type(e).__name__}: {e}")
 
-@bot.event
-async def on_message(message: discord.Message):
-    # Ignore ourselves + other bots
-    if message.author.bot:
-        return
+    async def close(self):
+        if LOCK_FILE.exists():
+            LOCK_FILE.unlink()
+        await super().close()
 
-    # --- Anti-Spam Logic ---
-    author_id = message.author.id
-    current_time = time.time()
 
-    if author_id not in spam_tracker:
-        spam_tracker[author_id] = []
+# -------------------- LOCK HANDLING --------------------
 
-    # Keep timestamps only from the last 5 seconds
-    spam_tracker[author_id] = [t for t in spam_tracker[author_id] if current_time - t < 5]
-    spam_tracker[author_id].append(current_time)
 
-    if len(spam_tracker[author_id]) > 5:
-        try:
-            await message.delete()
-        except discord.Forbidden:
-            pass
-        await message.channel.send(
-            f"{message.author.mention} You're typing faster than you're thinking. Slow down."
-        )
-        return
+def create_lock():
+    if LOCK_FILE.exists():
+        print("Another instance of KatBot is already running.")
+        sys.exit(1)
+    LOCK_FILE.write_text(str(os.getpid()))
 
-    # ✅ REQUIRED so commands + cogs work
-    await bot.process_commands(message)
 
-@bot.event
-async def on_member_join(member):
-    await asyncio.sleep(1)
-    channel = member.guild.get_channel(WELCOME_CHANNEL_ID)
+def cleanup_lock(*_):
+    if LOCK_FILE.exists():
+        LOCK_FILE.unlink()
+    sys.exit(0)
 
-    # Leaving this exactly as you have it (your paste may look busted here, but you said it runs)
-    if channel:
-        await channel.send(
-            f"Welcome to ** ●○〖U̷n̷s̷t̷a̷b̷l̷e̷ ̷D̷i̷f̷f̷u̷s̷i̷o̷n̷〗○● **{member.mention}.\n"
-            "Read <#1454217418158243982> and react at <#1454217612899782719> to unlock the server.\n\n"
-            "This server is for people who actually touch the tools instead of just talking about them.\n"
-            "We post real outputs, real prompts, real mistakes, and the occasional accident that teaches you more than a perfect render ever could. No hype.\n\n"
-            "KatBot (that's me!), the server owner’s AI, hangs out here too.\n"
-            "To summon me in any channel, just mention me! <@KatBot#1991>\n\n"
-            "There’s general chat, voice channels, and multiple Cat Spawn bot zones because chaos needs enrichment.\n\n"
-            "If you’re into AI that mostly works, occasionally breaks in interesting ways, and a community that treats experimentation like practice instead  of magic... you're in the right place.\n"
-            "Nothing is guaranteed. That’s the fun part."
-        )
 
-# --- MAIN EXECUTION ---
-async def main():
-    async with bot:
-        # Load extensions
-        # NOTE: Make sure ai_brain.py is inside a folder named 'cogs'
-        try:
-            await bot.load_extension("cogs.core")
-        except Exception as e:
-            print(f"⚠️ Could not load cogs.core: {e}")
+# -------------------- MAIN --------------------
 
-        try:
-            await bot.load_extension("cogs.witchcraft")
-        except Exception as e:
-            print(f"⚠️ Could not load cogs.witchcraft: {e}")
 
-        try:
-            await bot.load_extension("cogs.ai_brain")
-            print("✅ Brain Loaded Successfully")
-        except Exception as e:
-            print(f"❌ CRITICAL: Could not load cogs.ai_brain: {e}")
+def main():
+    create_lock()
 
-        token = os.getenv("DISCORD_TOKEN")
-        if not token:
-            raise RuntimeError("DISCORD_TOKEN is not set in your environment.")
+    bot = KatBot()
 
-        await bot.start(token)
+    signal.signal(signal.SIGINT, cleanup_lock)
+    signal.signal(signal.SIGTERM, cleanup_lock)
+
+    try:
+        asyncio.run(bot.start(DISCORD_TOKEN))
+    except KeyboardInterrupt:
+        cleanup_lock()
+    except Exception as e:
+        print(f"Fatal error: {type(e).__name__}: {e}")
+        cleanup_lock()
+
 
 if __name__ == "__main__":
-    try:
-        asyncio.run(main())
-    except KeyboardInterrupt:
-        print("Bot stopped.")
+    main()
+
