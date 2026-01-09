@@ -1,8 +1,16 @@
-.env
+# Python
 __pycache__/
 *.pyc
-bot.lock
+
+# Virtual environments
 .venv/
-__pycache__/
-*.pyc
+venv/
+env/
+
+# Environment vars
 .env
+env
+
+# OS junk
+.DS_Store
+
